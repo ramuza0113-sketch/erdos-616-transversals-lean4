@@ -1,0 +1,531 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue,
+  citecolor=blue,
+  urlcolor=blue
+}
+
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{Phase thresholds and monotonicity for\\
+local transversals in uniform hypergraphs}}
+
+\author{Katsutoshi Hashimoto\\
+\small Independent Researcher, Kyoto, Japan\\
+\small \texttt{ramuza0113@gmail.com} \quad ORCID: \href{https://orcid.org/0009-0009-8292-5085}{0009-0009-8292-5085}}
+
+\date{\small Preprint, December 23, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For integers $r \ge 1$ and $v \ge 0$, let $h(r,v)$ denote the least integer $b$ (or $\infty$ if none exists) such that every finite $r$-uniform hypergraph $\mathcal{H}$ whose induced subhypergraphs on at most $v$ vertices satisfy $\tau(\mathcal{H}[S]) \le 1$ satisfies $\tau(\mathcal{H}) \le b$, where $\tau$ is the transversal number. Erd\H{o}s, Hajnal, and Tuza (1991) introduced $t(r) := h(r, 3r-3)$ and proved $\lfloor \frac{3}{16}r + \frac{7}{8} \rfloor \le t(r) \le \lceil r/5 \rceil$ for all $r \ge 3$; determining $t(r)$ exactly is Erd\H{o}s Problem~616. Rather than restricting attention to the single line $v = 3r-3$, we determine the exact two-parameter phase threshold for $h(r,v) \le k$: for every $k \ge 1$ and every $r \ge \max(3, 2k^2 - 2k + 1)$, we have $h(r,v) \le k$ if and only if $v \ge 3r - 3$ and $(j+2)r \le (j^2 + j - 1)k + v + j + 1$ for all $2 \le j \le r$. For $k = 1$ and $k = 2$ this yields closed-form thresholds valid for all uniformities: $h(r,v) = 1$ if and only if $v \ge \lfloor (r+2)^2/4 \rfloor$ ($r \ge 3$), and $h(r,v) \le 2$ if and only if $v \ge \max(3r-3, \lfloor (r+5)^2/8 \rfloor - 1)$ ($r \ge 4$). We also prove the monotonicity $h(r,v) \le h(r+1,v+4)$ for $r \ge 3$ and $v \ge 3r - 3$, which implies $t(r) \le t(r+1)$, and show via projective planes $\mathrm{PG}(2,q)$ that reducing $v$ by one to $3r-4$ causes a sharp jump to $h(r,3r-4) \ge q+1$ whenever $\mathrm{PG}(2,q)$ exists and $r \ge q+1$. Specializing to $v = 3r-3$, we recover the known bounds and exact values $t(r)$ for all $r \in [3,25] \setminus \{21\}$ together with $4 \le t(21) \le 5$, and give a complement-uniformity lower bound ruling out disjoint-tail core edge sizes $4 \le p \le 8$ at $(r,k) = (21,4)$. All $26$ audited declarations are verified from first principles in Lean~4 (version 4.36.0 with Mathlib); the summary tables and a supplementary $(p,m) = (9,14)$ SAT probe at $r = 21$ are verified independently on CPU in Python.
+\end{abstract}
+
+\noindent\textbf{Keywords:} uniform hypergraph, transversal number, local-to-global bound, Helly property, projective plane, formal verification.
+
+\smallskip
+\noindent\textbf{2020 Mathematics Subject Classification:} 05C65, 05D15, 05B25, 68V20.
+
+\section{Introduction}
+
+Let $\mathcal{H}$ be a hypergraph on a vertex set $V$. A \emph{transversal} of $\mathcal{H}$ is a finite subset $T \subseteq V$ that intersects every edge $e \in \mathcal{H}$, and the \emph{transversal number} $\tau(\mathcal{H})$ is the minimum size of a transversal of $\mathcal{H}$ (or $\infty$ if no finite transversal exists). For a vertex subset $S \subseteq V$, the \emph{induced subhypergraph} on $S$ is $\mathcal{H}[S] := \{e \in \mathcal{H} : e \subseteq S\}$.
+
+Erd\H{o}s, Hajnal, and Tuza~\cite{EHT91} investigated how large $\tau(\mathcal{H})$ can be when every small induced subhypergraph of an $r$-uniform hypergraph $\mathcal{H}$ has transversal number at most $1$. For $r \ge 3$, define $t(r)$ to be the least integer $b$ such that every $r$-uniform hypergraph $\mathcal{H}$ satisfying $\tau(\mathcal{H}[S]) \le 1$ for all $S$ with $|S| \le 3r - 3$ satisfies $\tau(\mathcal{H}) \le b$. They proved that for all $r \ge 3$,
+\begin{equation}\label{eq:eht-bounds}
+  \Bigl\lfloor \frac{3}{16} r + \frac{7}{8} \Bigr\rfloor \le t(r) \le \Bigl\lceil \frac{r}{5} \Bigr\rceil.
+\end{equation}
+The problem of determining $t(r)$ exactly (or closing the asymptotic gap between $3/16$ and $1/5$) is listed as Problem~616 in Bloom's database~\cite{Bl26} and formalized in Google DeepMind's benchmark repository~\cite{FC26}. Recently, Davis~\cite{Da26} formalized a slight asymptotic refinement of the upper bound in~\eqref{eq:eht-bounds} along the line $v = 3r - 3$ (of the form $t(r) \le \lceil (r+2)/(5 + 10^{-8}) \rceil$), which leaves $\lceil r/5 \rceil$ unchanged for all $r < 1.5 \times 10^9$.
+
+The threshold $v = 3r - 3$ in~\eqref{eq:eht-bounds} is well known to be critical because any three pairwise intersecting $r$-sets without a common point span at most $3r - 3$ vertices. In this paper we embed $t(r)$ into the two-parameter family
+\[
+  h(r,v) := \inf\bigl\{ b \in \mathbb{N} : \tau(\mathcal{H}) \le b \text{ for every finite $r$-uniform $\mathcal{H}$ with } \tau(\mathcal{H}[S]) \le 1 \text{ whenever } |S| \le v \bigr\},
+\]
+so that $t(r) = h(r, 3r-3)$, and study the exact phase boundaries of $h(r,v)$ across the full $(r,v)$-plane.
+
+Our main observation is that for every fixed target bound $k \ge 1$ and all sufficiently large uniformities $r \ge \max(3, 2k^2 - 2k + 1)$, the upper-bound mechanism behind~\cite[Theorem~3]{EHT91} and the disjoint-tail complete-core lower-bound construction match exactly. Specifically, Theorem~\ref{thm:exact-phase} proves that $h(r,v) \le k$ if and only if $v \ge 3r - 3$ and
+\[
+  (j+2)r \le (j^2 + j - 1)k + v + j + 1 \qquad \text{for all } 2 \le j \le r.
+\]
+For $k = 1$, we obtain the exact Helly threshold $h(r,v) = 1 \iff v \ge \lfloor (r+2)^2 / 4 \rfloor$ for all $r \ge 3$ (Theorem~\ref{thm:helly}). For $k = 2$, we obtain the closed-form threshold $h(r,v) \le 2 \iff v \ge \max(3r-3, \lfloor (r+5)^2 / 8 \rfloor - 1)$ for all $r \ge 4$ (Corollary~\ref{cor:two-trans}).
+
+In Section~\ref{sec:prelim} we establish basic properties of $h(r,v)$, including divergence for $v < 2r$, a three-Helly lemma for $v \ge 3r - 3$, and a private-vertex lift proving $h(r,v) \le h(r+1,v+4)$ whenever $r \ge 3$ and $v \ge 3r - 3$; as a consequence, $t(r)$ is nondecreasing in $r$ (Corollary~\ref{cor:mono}). Section~\ref{sec:helly} determines the exact threshold for $h(r,v) = 1$ and analyzes the cliff at $v = 3r - 4$, where projective planes $\mathrm{PG}(2,q)$ with disjoint tails give $h(r,3r-4) \ge q+1$ for $r \ge q+1$. Section~\ref{sec:phase} proves the general two-parameter upper bound, the complete-core lower bound, the exact phase threshold theorem, and the closed-form $k = 2$ corollary. Section~\ref{sec:special} specializes these results back to $v = 3r - 3$, recovering~\eqref{eq:eht-bounds}, the exact values of $t(r)$ for $r \in [3,25] \setminus \{21\}$, and a complement-uniformity obstruction ruling out core edge sizes $4 \le p \le 8$ for disjoint-tail constructions at $r = 21$. Section~\ref{sec:lean} describes the Lean~4 formalization~\cite{MU21} and its relation to our independent computational checks.
+
+\section{Preliminaries and monotonicity}\label{sec:prelim}
+
+Throughout, we write $[n] := \{0, 1, \dots, n-1\}$. A finite hypergraph $\mathcal{H}$ on $[n]$ is \emph{locally $(v, a)$-bounded} if $\tau(\mathcal{H}[S]) \le a$ for every subset $S \subseteq [n]$ with $|S| \le v$.
+
+\begin{definition}\label{def:h}
+For integers $r, v, a \ge 0$, define $h_a(r,v) \in \mathbb{N} \cup \{\infty\}$ to be the infimum of all $b \in \mathbb{N}$ such that every $n \in \mathbb{N}$ and every locally $(v, a)$-bounded $r$-uniform hypergraph $\mathcal{H}$ on $[n]$ satisfies $\tau(\mathcal{H}) \le b$. We write $h(r,v) := h_1(r,v)$ and $t(r) := h(r, 3r-3)$.
+\end{definition}
+
+\begin{remark}
+Definition~\ref{def:h} matches the formalization in~\cite{FC26}. For any fixed finite $b \in \mathbb{N}$, a (possibly infinite) $r$-uniform hypergraph $\mathcal{H}$ on an arbitrary vertex set $V$ admits a transversal of size at most $b$ if and only if every finite subfamily $\mathcal{E} \subseteq \mathcal{H}$ does: the family of subsets of $V$ of size at most $b$ is closed in the compact product space $\{0,1\}^V$, and each finite edge defines a clopen hitting constraint, so compactness (Tychonoff's theorem) yields the equivalence. Thus every finite upper bound $h(r,v) \le b$ applies to arbitrary (possibly infinite) $r$-uniform hypergraphs as well.
+\end{remark}
+
+We immediately note the anti-monotonicity $h_a(r, v_2) \le h_a(r, v_1)$ whenever $v_1 \le v_2$, since being locally $(v_2, a)$-bounded is a stronger condition than being locally $(v_1, a)$-bounded. For $a = 1$, the local condition takes a convenient subfamily form.
+
+\begin{lemma}\label{lem:local-one}
+A finite hypergraph $\mathcal{H}$ on $V$ is locally $(v,1)$-bounded if and only if every nonempty subfamily $\mathcal{E} \subseteq \mathcal{H}$ with $\bigl|\bigcup_{e \in \mathcal{E}} e\bigr| \le v$ has nonempty common intersection $\bigcap_{e \in \mathcal{E}} e \neq \emptyset$. Equivalently, every nonempty subfamily $\mathcal{E} \subseteq \mathcal{H}$ with $\bigcap_{e \in \mathcal{E}} e = \emptyset$ satisfies $\bigl|\bigcup_{e \in \mathcal{E}} e\bigr| \ge v + 1$.
+\end{lemma}
+
+\begin{proof}
+Suppose $\mathcal{H}$ is locally $(v,1)$-bounded and let $\mathcal{E} \subseteq \mathcal{H}$ be nonempty with $S := \bigcup_{e \in \mathcal{E}} e$ satisfying $|S| \le v$. Then $\mathcal{E} \subseteq \mathcal{H}[S]$, and a transversal $T$ of $\mathcal{H}[S]$ of size at most $1$ must contain a single vertex $x$ (since $\mathcal{E}$ is nonempty), which belongs to every $e \in \mathcal{E}$. Conversely, suppose the subfamily condition holds and let $S \subseteq V$ have $|S| \le v$. If $\mathcal{H}[S]$ is empty, then $\emptyset$ is a transversal. Otherwise $\bigcup_{e \in \mathcal{H}[S]} e \subseteq S$ has size at most $v$, so there exists $x \in \bigcap_{e \in \mathcal{H}[S]} e$, and $\{x\}$ is a transversal of $\mathcal{H}[S]$.
+\end{proof}
+
+If $r \ge 1$ and $v < 2r$, then for any $b \in \mathbb{N}$ a family of $b + 1$ pairwise disjoint $r$-edges is locally $(v,1)$-bounded (no two distinct edges fit in $v$ vertices) and has transversal number $b + 1$. Hence $h(r,v) = \infty$ for all $r \ge 1$ and $v < 2r$.
+
+\begin{lemma}\label{lem:helly3}
+Let $\mathcal{H}$ be a finite $r$-uniform locally $(v,1)$-bounded hypergraph.
+\begin{enumerate}[label=(\alph*)]
+\item If $v \ge 2r$, then $e_1 \cap e_2 \neq \emptyset$ for all $e_1, e_2 \in \mathcal{H}$.
+\item If $r \ge 3$ and $v \ge 3r - 3$, then $e_1 \cap e_2 \cap e_3 \neq \emptyset$ for all $e_1, e_2, e_3 \in \mathcal{H}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(a), $|e_1 \cup e_2| \le 2r \le v$, so Lemma~\ref{lem:local-one} applies to $\{e_1, e_2\}$. For~(b), we have $v \ge 3r - 3 \ge 2r$ since $r \ge 3$, so by~(a) we may choose $a \in e_1 \cap e_2$, $b \in e_1 \cap e_3$, and $c \in e_2 \cap e_3$. If any of these three vertices lies in the remaining edge, we are done. Otherwise $b \neq c$ (since $b \notin e_2$ and $c \in e_2$), so $|e_1 \cup e_2| \le 2r - 1$ and $|(e_1 \cup e_2) \cap e_3| \ge |\{b,c\}| = 2$. Therefore
+\[
+  |e_1 \cup e_2 \cup e_3| = |e_1 \cup e_2| + |e_3| - |(e_1 \cup e_2) \cap e_3| \le (2r - 1) + r - 2 = 3r - 3 \le v,
+\]
+and Lemma~\ref{lem:local-one} yields a common vertex in $e_1 \cap e_2 \cap e_3$.
+\end{proof}
+
+We also record the pairwise intersection lower bound needed in Section~\ref{sec:phase} (compare~\cite[Theorem~3]{EHT91}).
+
+\begin{lemma}\label{lem:inter-lb}
+Let $r \ge 3$, $k \ge 1$, and $v \ge 3r - 3$. If $\mathcal{H}$ is a finite $r$-uniform locally $(v,1)$-bounded hypergraph with $\tau(\mathcal{H}) > k$, then $|e_1 \cap e_2| \ge k + 1$ for all $e_1, e_2 \in \mathcal{H}$.
+\end{lemma}
+
+\begin{proof}
+Suppose to the contrary that $|e_1 \cap e_2| \le k$ for some $e_1, e_2 \in \mathcal{H}$. Since $\tau(\mathcal{H}) > k$, the set $e_1 \cap e_2$ is not a transversal of $\mathcal{H}$, so there exists an edge $e_3 \in \mathcal{H}$ disjoint from $e_1 \cap e_2$. This contradicts Lemma~\ref{lem:helly3}(b) applied to $e_1, e_2, e_3$.
+\end{proof}
+
+We next prove a step-monotonicity inequality using a private-vertex lift.
+
+\begin{theorem}\label{thm:step-four}
+For all integers $r \ge 3$ and $v \ge 3r - 3$, we have
+\[
+  h(r, v) \le h(r + 1, v + 4).
+\]
+\end{theorem}
+
+\begin{proof}
+Let $b \in \mathbb{N}$ be such that every finite $(r+1)$-uniform locally $(v+4, 1)$-bounded hypergraph has a transversal of size at most $b$, and let $\mathcal{H}$ be a finite $r$-uniform locally $(v, 1)$-bounded hypergraph on $[n]$. Enumerate the edges of $\mathcal{H}$ as $e_0, \dots, e_{m-1}$ without repetition, introduce $m$ pairwise distinct new vertices $w_0, \dots, w_{m-1}$ outside $[n]$, and set
+\[
+  \mathcal{H}' := \bigl\{ e_i \cup \{w_i\} : 0 \le i < m \bigr\}.
+\]
+Clearly $\mathcal{H}'$ is $(r+1)$-uniform on $n + m$ vertices. We claim that $\mathcal{H}'$ is locally $(v+4, 1)$-bounded. Let $\mathcal{E}' = \{e_i \cup \{w_i\} : i \in I\} \subseteq \mathcal{H}'$ be nonempty with $\bigl|\bigcup_{e' \in \mathcal{E}'} e'\bigr| \le v + 4$, and set $\mathcal{E} := \{e_i : i \in I\} \subseteq \mathcal{H}$. Because the auxiliary vertices $w_i$ are distinct and lie outside $[n]$, we have $|\mathcal{E}| = |I|$ and
+\[
+  \Bigl|\bigcup_{e' \in \mathcal{E}'} e'\Bigr| = \Bigl|\bigcup_{e \in \mathcal{E}} e\Bigr| + |I|.
+\]
+If $|I| \le 3$, then $\mathcal{E}$ has at most three edges, so $\bigcap_{e \in \mathcal{E}} e \neq \emptyset$ by Lemma~\ref{lem:helly3} (since $r \ge 3$ and $v \ge 3r - 3$). If $|I| \ge 4$, then $\bigl|\bigcup_{e \in \mathcal{E}} e\bigr| \le (v + 4) - 4 = v$, so $\bigcap_{e \in \mathcal{E}} e \neq \emptyset$ by Lemma~\ref{lem:local-one}. In either case, any vertex $x \in \bigcap_{e \in \mathcal{E}} e$ also belongs to every edge in $\mathcal{E}'$.
+
+By our assumption on $b$, there exists a transversal $T'$ of $\mathcal{H}'$ with $|T'| \le b$. For each $0 \le i < m$, pick a vertex $y_i \in e_i$ (possible since $r \ge 3$), and define a projection $\pi$ mapping every $x \in [n]$ to $x$ and every $w_i$ to $y_i$. Then $T := \pi(T')$ satisfies $|T| \le |T'| \le b$ and meets every edge $e_i \in \mathcal{H}$: if $T'$ meets $e_i \cup \{w_i\}$ at $x \in e_i$, then $x \in T \cap e_i$; if it meets $e_i \cup \{w_i\}$ at $w_i$, then $y_i \in T \cap e_i$. Thus $\tau(\mathcal{H}) \le b$. Taking the infimum over $b$ yields $h(r,v) \le h(r+1, v+4)$.
+\end{proof}
+
+\begin{corollary}\label{cor:mono}
+For all integers $r \ge 3$, we have $t(r) \le t(r+1)$. Consequently, $t(r_1) \le t(r_2)$ whenever $3 \le r_1 \le r_2$.
+\end{corollary}
+
+\begin{proof}
+Since $3(r+1) - 3 = 3r \le (3r - 3) + 4$, combining Theorem~\ref{thm:step-four} with anti-monotonicity in $v$ gives
+\[
+  t(r) = h(r, 3r-3) \le h(r+1, 3r+1) \le h(r+1, 3r) = t(r+1). \qedhere
+\]
+\end{proof}
+
+\section{The exact Helly threshold and the cliff at \texorpdfstring{$v = 3r - 4$}{v = 3r - 4}}\label{sec:helly}
+
+We first determine the exact region of the $(r,v)$-plane in which the local condition forces the global transversal number to be $1$.
+
+\begin{theorem}\label{thm:helly}
+For all integers $r \ge 3$ and $v \ge 0$, we have $h(r,v) = 1$ if and only if
+\[
+  v \ge \Bigl\lfloor \frac{(r+2)^2}{4} \Bigr\rfloor.
+\]
+\end{theorem}
+
+\begin{proof}
+Since a hypergraph with a single $r$-edge is locally $(v,1)$-bounded and has transversal number $1$, we always have $h(r,v) \ge 1$.
+
+Suppose first that $v \ge \lfloor (r+2)^2 / 4 \rfloor$, and let $\mathcal{H}$ be a finite $r$-uniform locally $(v,1)$-bounded hypergraph on $[n]$ with $\tau(\mathcal{H}) > 1$. Let $\mathcal{E} \subseteq \mathcal{H}$ be an inclusion-minimal nonempty subfamily with $\bigcap_{e \in \mathcal{E}} e = \emptyset$, and set $k := |\mathcal{E}|$. Since every edge is nonempty, $k \ge 2$. By minimality, for each $e \in \mathcal{E}$ there exists a vertex $p_e \in \bigcap_{f \in \mathcal{E} \setminus \{e\}} f$, and necessarily $p_e \notin e$. The vertices $p_e$ ($e \in \mathcal{E}$) are pairwise distinct (if $p_e = p_f$ with $e \neq f$, then $p_e \in f$ contradicts $p_f \notin f$). Let $P := \{p_e : e \in \mathcal{E}\}$, so $|P| = k$. For each $e \in \mathcal{E}$, we have $P \setminus \{p_e\} \subseteq e$, which implies $k - 1 \le r$ (so $k \le r + 1$) and $|e \setminus P| \le r - (k - 1)$. Therefore,
+\[
+  \Bigl|\bigcup_{e \in \mathcal{E}} e\Bigr| \le |P| + \sum_{e \in \mathcal{E}} |e \setminus P| \le k + k(r - k + 1) = k(r + 2 - k).
+\]
+By the inequality $4k(r + 2 - k) \le (r + 2)^2$, we obtain $\bigl|\bigcup_{e \in \mathcal{E}} e\bigr| \le \lfloor (r+2)^2 / 4 \rfloor \le v$. This contradicts Lemma~\ref{lem:local-one} because $\bigcap_{e \in \mathcal{E}} e = \emptyset$. Thus $\tau(\mathcal{H}) \le 1$, proving $h(r,v) = 1$.
+
+Conversely, suppose $v < \lfloor (r+2)^2 / 4 \rfloor$. Set $k := \lfloor (r+2)/2 \rfloor$ and $t := r - (k - 1)$. Since $r \ge 3$, we have $k \ge 2$ and $t \ge 1$. Consider a set $C = \{c_0, \dots, c_{k-1}\}$ of $k$ core vertices together with $k$ pairwise disjoint tail sets $T_0, \dots, T_{k-1}$ of size $t$, all disjoint from $C$, and let
+\[
+  \mathcal{H} := \bigl\{ (C \setminus \{c_i\}) \cup T_i : 0 \le i < k \bigr\}.
+\]
+Every edge has size $(k - 1) + t = r$. Every proper subfamily of $\mathcal{H}$ omits some index $i_0$ and therefore shares the vertex $c_{i_0}$. The full family $\mathcal{H}$ covers all $k + kt = k(r + 2 - k) = \lfloor (r+2)^2 / 4 \rfloor > v$ vertices. Hence $\mathcal{H}$ is locally $(v,1)$-bounded by Lemma~\ref{lem:local-one}. On the other hand, no single vertex hits every edge: a core vertex $c_i$ misses the $i$-th edge, and a tail vertex in $T_i$ misses any edge with index $j \neq i$. Thus $\tau(\mathcal{H}) \ge 2$, so $h(r,v) \ge 2$.
+\end{proof}
+
+Notice that $h(r,v)$ jumps sharply when $v$ drops from $3r - 3$ to $3r - 4$, because Lemma~\ref{lem:helly3}(b) fails at $3r - 4$. Projective planes make this cliff concrete.
+
+\begin{proposition}\label{prop:pg-cliff}
+Let $q \ge 2$ be an integer for which a projective plane $\mathrm{PG}(2,q)$ exists. Then for every $r \ge q + 1$,
+\[
+  h(r, 3r - 4) \ge q + 1.
+\]
+\end{proposition}
+
+\begin{proof}
+Let $(P, \mathcal{L})$ be a projective plane of order $q$ with $m = q^2 + q + 1$ points and $m$ lines, each of size $q + 1$. Set $t := r - (q + 1) \ge 0$, attach a pairwise disjoint tail set $T_\ell$ of size $t$ to each line $\ell \in \mathcal{L}$ (disjoint from $P$), and define $\mathcal{H} := \{ \ell \cup T_\ell : \ell \in \mathcal{L} \}$. Then $\mathcal{H}$ is $r$-uniform.
+
+To see that $\mathcal{H}$ is locally $(3r - 4, 1)$-bounded, let $\mathcal{E} = \{\ell \cup T_\ell : \ell \in \mathcal{L}'\} \subseteq \mathcal{H}$ be a nonempty subfamily with empty common intersection, and let $s := |\mathcal{L}'|$. Since any two lines of $\mathrm{PG}(2,q)$ intersect, we have $s \ge 3$. Pick two distinct lines $\ell_1, \ell_2 \in \mathcal{L}'$, and let $a$ be their unique intersection point. Because $\bigcap_{\ell \in \mathcal{L}'} \ell = \emptyset$, there exists a third line $\ell_3 \in \mathcal{L}'$ not containing $a$. Thus $\ell_1, \ell_2, \ell_3$ are non-concurrent lines of $\mathrm{PG}(2,q)$, so their pairwise intersections are three distinct points and
+\[
+  |\ell_1 \cup \ell_2 \cup \ell_3| = 3(q + 1) - 3 = 3q.
+\]
+Consequently,
+\[
+  \Bigl|\bigcup_{e \in \mathcal{E}} e\Bigr| = \Bigl|\bigcup_{\ell \in \mathcal{L}'} \ell\Bigr| + s t \ge 3q + 3(r - q - 1) = 3r - 3 > 3r - 4.
+\]
+By Lemma~\ref{lem:local-one}, $\mathcal{H}$ is locally $(3r - 4, 1)$-bounded.
+
+Finally, suppose $S$ is a transversal of $\mathcal{H}$ with $|S| \le q$. Project each vertex of $S \cap P$ to itself, and project each vertex of $S \cap T_\ell$ to an arbitrarily chosen point on $\ell$. The image $S_0 \subseteq P$ has size at most $q$ and meets every line of $\mathrm{PG}(2,q)$. Since $|P| = q^2 + q + 1 > q$, we may pick a point $x \in P \setminus S_0$. The $q + 1$ lines of $\mathrm{PG}(2,q)$ passing through $x$ partition $P \setminus \{x\}$ into $q + 1$ pairwise disjoint subsets; because $|S_0| \le q$, at least one of these lines is disjoint from $S_0$, a contradiction. Therefore $\tau(\mathcal{H}) \ge q + 1$, giving $h(r, 3r - 4) \ge q + 1$.
+\end{proof}
+
+\begin{corollary}\label{cor:pg22-pg23}
+We have $h(r, 3r - 4) \ge 3$ for all $r \ge 3$ (from $\mathrm{PG}(2,2)$) and $h(r, 3r - 4) \ge 4$ for all $r \ge 4$ (from $\mathrm{PG}(2,3)$).
+\end{corollary}
+
+\begin{proof}
+The cyclic difference set $\{0,1,3\} \bmod 7$ has pairwise nonzero differences $\{1,6,3,4,2,5\} = \mathbb{Z}_7 \setminus \{0\}$, so its seven translates form $\mathrm{PG}(2,2)$ ($q = 2$). The cyclic difference set $\{0,1,3,9\} \bmod 13$ has pairwise nonzero differences $\{1,12,3,10,9,4,2,11,8,5,6,7\} = \mathbb{Z}_{13} \setminus \{0\}$, so its thirteen translates form $\mathrm{PG}(2,3)$ ($q = 3$). In both cases Proposition~\ref{prop:pg-cliff} gives the stated lower bounds (in fact, for $q = 2$ and $s \ge 4$ one has $|\bigcup \ell| \ge 6$ directly because the union of any two distinct lines has size $5$ and contains at most two lines of $\mathrm{PG}(2,2)$).
+\end{proof}
+
+\section{Exact two-parameter phase thresholds}\label{sec:phase}
+
+To state the general phase transition, define for integers $r, k \ge 1$ and $j \ge 2$ the linear expression
+\[
+  L_j(r, k) := (j + 2)r - (j^2 + j - 1)k - j - 1.
+\]
+The first difference with respect to $j$ is
+\[
+  L_{j+1}(r, k) - L_j(r, k) = r - (2j + 2)k - 1,
+\]
+which is strictly decreasing in $j$. Hence $L_j(r,k)$ is discretely concave in $j$ and attains its maximum over $j \ge j_0$ at $j^* = \max\bigl(j_0, \lfloor (r - 1)/(2k) \rfloor\bigr)$.
+
+We first extend the upper-bound argument of~\cite[Theorem~3]{EHT91} to arbitrary $v \ge 3r - 3$.
+
+\begin{theorem}\label{thm:master-ub}
+Let $r \ge 3$, $k \ge 1$, and $v \ge 3r - 3$. If $L_j(r,k) \le v$ for every integer $j \ge 2$, that is,
+\begin{equation}\label{eq:master-cond}
+  (j + 2)r \le (j^2 + j - 1)k + v + j + 1 \qquad (j \ge 2),
+\end{equation}
+then $h(r,v) \le k$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that there exists a finite $r$-uniform locally $(v,1)$-bounded hypergraph $\mathcal{H}$ on $[n]$ with $\tau(\mathcal{H}) > k$. Since a single edge has a transversal of size $1 \le k$, we have $|\mathcal{H}| \ge 2$. Choose two distinct edges $e_1, e_2 \in \mathcal{H}$ minimizing $m := |e_1 \cap e_2|$, and write $I := e_1 \cap e_2$. By Lemma~\ref{lem:inter-lb}, we have $m \ge k + 1$.
+
+Write $m - 1 = (j - 1)k + s$ with integers $j \ge 2$ and $0 \le s \le k - 1$; equivalently,
+\[
+  m \ge (j - 1)k + 1 \qquad \text{and} \qquad m \le jk.
+\]
+We construct a sequence of subsets $T_0, \dots, T_{j-1} \subseteq I$ of size $k$ and edges $f_0, \dots, f_{j-1} \in \mathcal{H}$ inductively so that the residual subsets $R_\ell := I \setminus \bigcup_{i < \ell} T_i$ satisfy $|R_\ell| \le \max(0, m - \ell k)$ for all $0 \le \ell \le j$. Start with $R_0 = I$, which has size $m$. Given $R_\ell$ for $0 \le \ell < j$:
+\begin{itemize}
+\item If $|R_\ell| \le k$, choose any subset $T_\ell \subseteq I$ of size $k$ containing $R_\ell$ (possible since $k < m = |I|$).
+\item If $|R_\ell| > k$, choose any subset $T_\ell \subseteq R_\ell$ of size $k$.
+\end{itemize}
+Because $\tau(\mathcal{H}) > k$, the set $T_\ell$ is not a transversal of $\mathcal{H}$, so there exists an edge $f_\ell \in \mathcal{H}$ disjoint from $T_\ell$. Note that $f_\ell \neq e_1$ and $f_\ell \neq e_2$ because $T_\ell \subseteq I = e_1 \cap e_2$ is nonempty.
+
+Let $\mathcal{E} := \{e_1, e_2, f_0, \dots, f_{j-1}\} \subseteq \mathcal{H}$. Since $m \le jk$, we have $R_j = \emptyset$, so $\bigcup_{i=0}^{j-1} T_i = I$. Because each $f_i$ is disjoint from $T_i$, it follows that $\bigcap_{e \in \mathcal{E}} e = I \cap \bigcap_{i=0}^{j-1} f_i \subseteq I \setminus \bigcup_{i=0}^{j-1} T_i = \emptyset$. Therefore Lemma~\ref{lem:local-one} gives
+\begin{equation}\label{eq:ub-lo}
+  \Bigl|\bigcup_{e \in \mathcal{E}} e\Bigr| \ge v + 1.
+\end{equation}
+On the other hand, we bound $|f_\ell \cap (e_1 \cup e_2)|$ from below for each $\ell$. Because $f_\ell$ is distinct from $e_1$ and $e_2$, the minimality of $m$ yields $|f_\ell \cap e_1| \ge m$ and $|f_\ell \cap e_2| \ge m$. Since $e_1 \cap e_2 = I$ and $f_\ell \cap T_\ell = \emptyset$ with $T_\ell \subseteq I$, we have
+\[
+  |f_\ell \cap I| \le |I \setminus T_\ell| = m - k.
+\]
+By inclusion-exclusion,
+\[
+  |f_\ell \cap (e_1 \cup e_2)| = |f_\ell \cap e_1| + |f_\ell \cap e_2| - |f_\ell \cap I| \ge 2m - (m - k) = m + k.
+\]
+Hence $m + k \le r$ and $|f_\ell \setminus (e_1 \cup e_2)| \le r - m - k$. Since $|e_1 \cup e_2| = 2r - m$, we obtain
+\[
+  \Bigl|\bigcup_{e \in \mathcal{E}} e\Bigr| \le (2r - m) + j(r - m - k) = (j + 2)r - (j + 1)m - jk.
+\]
+Combining this with~\eqref{eq:ub-lo} and $m \ge (j - 1)k + 1$ yields
+\[
+  v + 1 \le (j + 2)r - (j + 1)\bigl((j - 1)k + 1\bigr) - jk = (j + 2)r - (j^2 + j - 1)k - j - 1,
+\]
+contradicting~\eqref{eq:master-cond}.
+\end{proof}
+
+Next we construct the matching lower-bound families using complete cores with pairwise disjoint tails.
+
+\begin{theorem}\label{thm:complete-core}
+Let $k \ge 1$, $1 \le p \le r$, and $v \ge 0$. If for all integers $s \ge 2$ and $u \in [p, p + k]$ satisfying $sp \le (s - 1)u$ we have $v + 1 \le u + s(r - p)$, then
+\[
+  h(r, v) \ge k + 1.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $m := p + k$ and $t := r - p \ge 0$. Take a core set $C$ of size $m$, and for each $p$-subset $A \in \binom{C}{p}$ attach a pairwise disjoint tail set $T_A$ of size $t$, all disjoint from $C$. Define
+\[
+  \mathcal{H} := \Bigl\{ A \cup T_A : A \in \binom{C}{p} \Bigr\}.
+\]
+Then $\mathcal{H}$ is $r$-uniform. Let $\mathcal{E} = \{A \cup T_A : A \in \mathcal{A}\} \subseteq \mathcal{H}$ be any nonempty subfamily with empty common intersection, and let $s := |\mathcal{A}|$ and $U := \bigcup_{A \in \mathcal{A}} A \subseteq C$. Clearly $s \ge 2$ and $p \le |U| \le m$. Since no vertex of $U$ belongs to every $A \in \mathcal{A}$, every vertex of $U$ lies in at most $s - 1$ sets of $\mathcal{A}$. Double counting pairs $(x, A)$ with $x \in A \in \mathcal{A}$ gives
+\[
+  s p = \sum_{A \in \mathcal{A}} |A| \le (s - 1)|U|.
+\]
+By hypothesis, $\bigl|\bigcup_{e \in \mathcal{E}} e\bigr| = |U| + s(r - p) \ge v + 1$. Thus $\mathcal{H}$ is locally $(v, 1)$-bounded by Lemma~\ref{lem:local-one}.
+
+Finally, let $S$ be any transversal of $\mathcal{H}$ with $|S| \le k$. Project each vertex of $S \cap C$ to itself, and project each vertex of $S \cap T_A$ to an arbitrary element of $A$. The image $S_0 \subseteq C$ has size at most $k$, so $|C \setminus S_0| \ge m - k = p$. Choose a $p$-subset $A \subseteq C \setminus S_0$; then $S$ cannot meet $A \cup T_A$, a contradiction. Hence $\tau(\mathcal{H}) \ge k + 1$, giving $h(r,v) \ge k + 1$.
+\end{proof}
+
+Choosing $p = jk + 1$ recovers the exact threshold $L_j(r,k)$.
+
+\begin{corollary}\label{cor:gen-core}
+Let $k \ge 1$, $j \ge \max(2, k - 1)$, and $r \ge 2jk + 1$. If $v < L_j(r, k)$, then $h(r, v) \ge k + 1$.
+\end{corollary}
+
+\begin{proof}
+Apply Theorem~\ref{thm:complete-core} with $p := jk + 1 \le r$. Let $s \ge 2$ and $u \in [p, p + k]$ satisfy $sp \le (s - 1)u$. If $s \le j + 1$, then $s(jk + 1) \le (s - 1)((j + 1)k + 1)$ rearranges to
+\[
+  (j + 1 - s)k + 1 \le 0,
+\]
+which is impossible since $s \le j + 1$ and $k \ge 1$. Hence $s \ge j + 2$.
+
+If $s = j + 2$, then $(j + 2)(jk + 1) \le (j + 1)u$. Since $j \ge k - 1$, we have
+\[
+  (j + 2)(jk + 1) = (j + 1)^2 k + (j + 2 - k) > (j + 1)^2 k,
+\]
+so $(j + 1)k < u$. Because $u$ is an integer, $u \ge (j + 1)k + 1$. Therefore,
+\[
+  u + (j + 2)(r - p) \ge \bigl((j + 1)k + 1\bigr) + (j + 2)(r - jk - 1) = (j + 2)r - (j^2 + j - 1)k - j - 1 = L_j(r,k) \ge v + 1.
+\]
+If $s \ge j + 3$, then using $u \ge p = jk + 1$ and $r - p \ge jk$ (from $r \ge 2jk + 1$), we obtain
+\begin{align*}
+  u + s(r - p) &\ge (jk + 1) + (j + 3)(r - jk - 1) \\
+  &= L_j(r,k) + (r - 2jk - 1) + (j - 1)k \ge L_j(r,k) + 1 \ge v + 2 > v + 1. \qedhere
+\end{align*}
+\end{proof}
+
+Combining Theorem~\ref{thm:master-ub}, Corollary~\ref{cor:gen-core}, the discrete concavity of $L_j$, and the projective-plane cliffs of Corollary~\ref{cor:pg22-pg23} yields our main classification theorem.
+
+\begin{theorem}\label{thm:exact-phase}
+For all integers $k \ge 1$, $r \ge \max(3, 2k^2 - 2k + 1)$, and $v \ge 0$, we have $h(r,v) \le k$ if and only if
+\[
+  v \ge 3r - 3 \qquad \text{and} \qquad (j + 2)r \le (j^2 + j - 1)k + v + j + 1 \quad \text{for all } 2 \le j \le r.
+\]
+\end{theorem}
+
+\begin{proof}
+The sufficiency follows directly from Theorem~\ref{thm:master-ub}, since for $j > r$ one checks directly that $(j + 2)r \le (j^2 + j - 1)k + j + 1$ (indeed, $(j^2 + j - 1) + j + 1 = j(j + 2) > (j + 2)r$ whenever $j > r$ and $k \ge 1$).
+
+For necessity, assume $h(r,v) \le k$. We first verify that $v \ge 3r - 3$. For $k = 1$, Theorem~\ref{thm:helly} gives $v \ge \lfloor (r+2)^2 / 4 \rfloor \ge 3r - 3$ since $(r+2)^2 - 4(3r-3) = (r-4)^2 \ge 0$. For $k = 2$ and $k = 3$ (where $r \ge 13 \ge 4$), Corollary~\ref{cor:pg22-pg23} rules out $v \le 3r - 4$ by anti-monotonicity in $v$. For $k \ge 4$, the assumption $r \ge 2k^2 - 2k + 1 = 2(k-1)k + 1$ allows us to apply Corollary~\ref{cor:gen-core} at $j = k - 1$, yielding $v \ge L_{k-1}(r,k)$, i.e.,
+\[
+  v \ge (k + 1)r - (k^2 - k - 1)k - k.
+\]
+Writing $r = (2k^2 - 2k + 1) + d$ with $d \ge 0$, we compute
+\[
+  \bigl((k+1)r - (k^2 - k - 1)k - k\bigr) - (3r - 3) = (k - 2)d + k^3 - 5k^2 + 5k + 1 > 0
+\]
+for all $k \ge 4$ (it equals $5$ at $k = 4$, and $k^2(k - 5) + 5k + 1 > 0$ for all $k \ge 5$). Thus $v \ge 3r - 3$ holds for every $k \ge 1$.
+
+Next set $j^* := \max\bigl(\max(2, k-1),\, \lfloor (r-1)/(2k) \rfloor\bigr)$. Note that $2 \lfloor (r-1)/(2k) \rfloor k + 1 \le r$. If $k \ge 3$, then $\max(2, k-1) = k - 1$ and $2(k-1)k + 1 = 2k^2 - 2k + 1 \le r$, so $2j^* k + 1 \le r$ holds unconditionally and Corollary~\ref{cor:gen-core} implies $v \ge L_{j^*}(r,k)$. If $k \in \{1, 2\}$, then either $2j^* k + 1 \le r$ (in which case Corollary~\ref{cor:gen-core} applies) or $j^* = 2$ and $r \le 4k$; in the latter case $v \ge 3r - 3 \ge 4r - 5k - 3 = L_2(r,k)$ holds directly.
+
+By discrete concavity of $L_j(r,k)$ (using $L_{j+1} - L_j = r - (2j+2)k - 1$), the inequality $L_j(r,k) \le L_{j^*}(r,k) \le v$ follows for every $j \ge \max(2, k-1)$. Finally, if $2 \le j < k - 1$ (possible only for $k \ge 4$), the algebraic identity
+\[
+  L_{k-1}(r,k) - L_j(r,k) = (k - 1 - j)\bigl(r - 1 - (k + j)k\bigr)
+\]
+shows $L_j(r,k) \le L_{k-1}(r,k) \le v$, because $(k + j)k \le (2k - 2)k = 2k^2 - 2k \le r - 1$.
+\end{proof}
+
+For $k = 2$, completing the square gives a closed-form expression valid for all $r \ge 4$.
+
+\begin{corollary}\label{cor:two-trans}
+For all integers $r \ge 4$ and $v \ge 0$, we have $h(r,v) \le 2$ if and only if
+\[
+  v \ge \max\Bigl(3r - 3,\; \Bigl\lfloor \frac{(r + 5)^2}{8} \Bigr\rfloor - 1\Bigr).
+\]
+(At $r = 3$, the exact threshold is $v \ge 6$ by Theorem~\ref{thm:helly} and Corollary~\ref{cor:pg22-pg23}.)
+\end{corollary}
+
+\begin{proof}
+We first verify that the right-hand side is equivalent to $v \ge 3r - 3$ together with $L_j(r,2) \le v$ for all $j \ge 2$. Indeed, the identity
+\[
+  8 L_j(r,2) + 8 + (r - 4j - 3)^2 = (r + 5)^2
+\]
+shows that $L_j(r,2) \le \lfloor (r + 5)^2 / 8 \rfloor - 1$ for every $j \ge 2$. Conversely, for $4 \le r \le 8$ one checks directly that $\lfloor (r+5)^2 / 8 \rfloor - 1 \le 3r - 3$. For $r \ge 9$, let $j := \lfloor (r-1)/4 \rfloor \ge 2$. Evaluating $(r - 4j - 3)^2 \in \{0, 1, 4, 9\}$ across the four residue classes of $r \bmod 4$ shows that
+\[
+  \Bigl\lfloor \frac{(r + 5)^2}{8} \Bigr\rfloor - 1 = L_j(r,2).
+\]
+(Explicitly: writing $r = 4q + c$ with $c \in \{0,1,2,3\}$, for $c = 0$ we take $j = q - 1$ and get $2q^2 + 5q + 2$; for $c = 1, 2, 3$ we take $j = q$ and get $2q^2 + 6q + 3$, $2q^2 + 7q + 5$, and $2q^2 + 8q + 7$, respectively.)
+
+Sufficiency then follows from Theorem~\ref{thm:master-ub}. For necessity, assume $h(r,v) \le 2$. Corollary~\ref{cor:pg22-pg23} gives $v \ge 3r - 3$. Set $j^* := \max(2, \lfloor (r-1)/4 \rfloor)$. If $r \le 8$, then $j^* = 2$ and $L_2(r,2) = 4r - 13 \le 3r - 3 \le v$. If $r \ge 9$, then $j^* = \lfloor (r-1)/4 \rfloor \ge 2$ and $4j^* + 1 \le r$, so Corollary~\ref{cor:gen-core} gives $L_{j^*}(r,2) \le v$. By discrete concavity, $L_j(r,2) \le v$ holds for all $j \ge 2$.
+\end{proof}
+
+Table~\ref{tab:phase} displays the exact threshold values $v_1(r) := \lfloor (r+2)^2/4 \rfloor$ and $v_2(r) := \max(3r-3, \lfloor (r+5)^2/8 \rfloor - 1)$ alongside $V^*(r,3) := \max(\{3r-3\} \cup \{L_j(r,3) : 2 \le j \le r\})$, which equals the exact threshold $v_3(r)$ for all $r \ge 13$ by Theorem~\ref{thm:exact-phase}.
+
+\begin{table}[htbp]
+\centering
+\caption{Phase thresholds for $h(r,v) \le k$ ($k = 1, 2, 3$). Entries marked with \textsuperscript{*} lie below $r = 2 \cdot 3^2 - 2 \cdot 3 + 1 = 13$, where $V^*(r,3)$ is a certified upper threshold.}\label{tab:phase}
+\smallskip
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+$r$ & $3r - 3$ & $v_1(r)$ & $v_2(r)$ & $V^*(r,3)$ \\
+\midrule
+$3$ & $6$ & $6$ & $6$ & $6$\textsuperscript{*} \\
+$4$ & $9$ & $9$ & $9$ & $9$\textsuperscript{*} \\
+$5$ & $12$ & $12$ & $12$ & $12$\textsuperscript{*} \\
+$6$ & $15$ & $16$ & $15$ & $15$\textsuperscript{*} \\
+$7$ & $18$ & $20$ & $18$ & $18$\textsuperscript{*} \\
+$8$ & $21$ & $25$ & $21$ & $21$\textsuperscript{*} \\
+$9$ & $24$ & $30$ & $24$ & $24$\textsuperscript{*} \\
+$10$ & $27$ & $36$ & $27$ & $27$\textsuperscript{*} \\
+$11$ & $30$ & $42$ & $31$ & $30$\textsuperscript{*} \\
+$12$ & $33$ & $49$ & $35$ & $33$\textsuperscript{*} \\
+$13$ & $36$ & $56$ & $39$ & $36$ \\
+$15$ & $42$ & $72$ & $49$ & $42$ \\
+$20$ & $57$ & $121$ & $77$ & $63$ \\
+$25$ & $72$ & $182$ & $111$ & $88$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Specialization to Erd\H{o}s Problem 616}\label{sec:special}
+
+Setting $v = 3r - 3$ in Theorem~\ref{thm:master-ub} and Theorem~\ref{thm:complete-core} immediately recovers the bounds~\eqref{eq:eht-bounds} of~\cite{EHT91} and the exact values for small $r$.
+
+\begin{corollary}\label{cor:eht}
+Let $r \ge 3$ and $c \ge 1$.
+\begin{enumerate}[label=(\alph*)]
+\item $t(r) \le \lceil r / 5 \rceil$.
+\item If $r \ge 5c + 1 + \lfloor (c - 1)/3 \rfloor$, then $t(r) \ge c + 1$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+For~(a), let $k := \lceil r/5 \rceil \ge 1$, so $r \le 5k$. For every $j \ge 2$,
+\[
+  (j^2 + j - 1)k + (3r - 3) + j + 1 - (j + 2)r
+  = (j^2 + j - 1)k - (j - 1)r + j - 2
+  \ge (j - 2)^2 k + (j - 2) \ge 0.
+\]
+Hence Theorem~\ref{thm:master-ub} gives $t(r) \le k$.
+
+For~(b), apply Theorem~\ref{thm:complete-core} with $k = c$ and $p = 2c + 1$ (so the core is $K_{3c+1}^{(2c+1)}$). Let $s \ge 2$ and $u \in [2c+1, 3c+1]$ satisfy $s(2c+1) \le (s-1)u$. Since $s \le 3$ forces $s(2c+1) > (s-1)(3c+1)$, we have $s \ge 4$. If $s = 4$, then $3u \ge 8c + 4$, and we need $u + 4(r - 2c - 1) \ge 3r - 2$, which is equivalent to $3r + 3u \ge 24c + 6$. Write $r \ge 5c + 1 + \lfloor (c-1)/3 \rfloor$ and check the residue of $c$ modulo $3$:
+\begin{itemize}
+\item if $c \equiv 1 \pmod 3$, then $3r \ge 16c + 2$ and $3u \ge 8c + 4$, giving $3r + 3u \ge 24c + 6$;
+\item if $c \equiv 2 \pmod 3$, then $3r \ge 16c + 1$ and $3u \ge 8c + 5$ (since $8c + 4 \equiv 2 \pmod 3$), giving $3r + 3u \ge 24c + 6$;
+\item if $c \equiv 0 \pmod 3$, then $3r \ge 16c$ and $3u \ge 8c + 6$ (since $8c + 4 \equiv 1 \pmod 3$), giving $3r + 3u \ge 24c + 6$.
+\end{itemize}
+If $s \ge 5$, then $u + s(r - 2c - 1) \ge (2c+1) + 5(r - 2c - 1) = 5r - 8c - 4 \ge 3r - 2$ because $2r \ge 10c + 2 > 8c + 2$.
+\end{proof}
+
+Table~\ref{tab:tr} summarizes the resulting exact values and remaining intervals for $t(r)$ over $3 \le r \le 35$. In particular, $t(r)$ is known exactly for $22$ of the $23$ integers in $[3, 25]$, with $r = 21$ ($4 \le t(21) \le 5$) the smallest open case.
+
+\begin{table}[htbp]
+\centering
+\caption{Certified exact values and intervals for $t(r)$ ($3 \le r \le 35$).}\label{tab:tr}
+\smallskip
+\begin{tabular}{@{}rcll@{}}
+\toprule
+$r$ & $t(r)$ & Exact? & Lower-bound witness \\
+\midrule
+$3\text{--}5$ & $1$ & Yes & $t = 1$ \\
+$6\text{--}10$ & $2$ & Yes & $K_4^{(3)} + \text{tails}$ \\
+$11\text{--}15$ & $3$ & Yes & $K_7^{(5)} + \text{tails}$ \\
+$16\text{--}20$ & $4$ & Yes & $K_{10}^{(7)} + \text{tails}$ \\
+$21$ & $[4, 5]$ & No & $K_{10}^{(7)} + \text{tails}$ \\
+$22\text{--}25$ & $5$ & Yes & $K_{13}^{(9)} + \text{tails}$ \\
+$26$ & $[5, 6]$ & No & $K_{13}^{(9)} + \text{tails}$ \\
+$27\text{--}30$ & $6$ & Yes & $K_{16}^{(11)} + \text{tails}$ \\
+$31$ & $[6, 7]$ & No & $K_{16}^{(11)} + \text{tails}$ \\
+$32\text{--}35$ & $7$ & Yes & $K_{19}^{(13)} + \text{tails}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At $r = 21$, the complete-core family $K_{13}^{(9)}$ ($p = 9, c = 4$) achieves minimum non-concurrent union size $60$, just one short of the required $3(21) - 2 = 61$. The next proposition shows that any disjoint-tail core construction with $p \ge k$ aiming to prove $t(r) \ge k + 1$ must have core edge size at least $2k + 1$, ruling out $p \in \{4, 5, 6, 7, 8\}$ at $(r, k) = (21, 4)$.
+
+\begin{proposition}\label{prop:core-unif}
+Let $m, d, k \in \mathbb{N}$ satisfy $d + k \le m$, and let $\mathcal{C} \subseteq \binom{[m]}{d}$ be a family of $d$-subsets of $[m]$ such that every $k$-subset of $[m]$ is contained in at least one member of $\mathcal{C}$. If no three members of $\mathcal{C}$ have union equal to $[m]$, then $m - d \ge 2k + 1$.
+\end{proposition}
+
+\begin{proof}
+Suppose to the contrary that $m - d \le 2k$. Choose any $k$-subset $T_0 \subseteq [m]$ and let $c_1 \in \mathcal{C}$ contain $T_0$. Then $|[m] \setminus c_1| = m - d$. If $m - d < k$, this contradicts $d + k \le m$. Otherwise pick a $k$-subset $T_1 \subseteq [m] \setminus c_1$ and let $c_2 \in \mathcal{C}$ contain $T_1$. Since $c_1$ and $T_1$ are disjoint, $|c_1 \cup c_2| \ge d + k$, so the remaining set $R := [m] \setminus (c_1 \cup c_2)$ satisfies $|R| \le m - d - k \le k$. Extend $R$ to a $k$-subset $T_2 \subseteq [m]$ (possible since $k \le m$) and let $c_3 \in \mathcal{C}$ contain $T_2$. Then $c_1 \cup c_2 \cup c_3 = [m]$, a contradiction.
+\end{proof}
+
+By taking complements $A \mapsto [m] \setminus A$, a core family of $p$-subsets of $[m]$ with transversal number strictly greater than $k$ corresponds to a family $\mathcal{C} \subseteq \binom{[m]}{m-p}$ covering every $k$-subset of $[m]$; avoiding a non-concurrent triple of size $3(r - p) + m \le 3r - 3$ requires no three sets of $\mathcal{C}$ to cover $[m]$ whenever $m \le 3p - 3$, which by Proposition~\ref{prop:core-unif} forces $p \ge 2k + 1$ whenever $p \ge k$. For $k = 4$, this eliminates $4 \le p \le 8$ analytically. As a supplementary computational check on CPU (independent of the Lean~4 formalization below), we encoded the boundary case $(p, m, d) = (9, 14, 5)$ with maximum $4$-wise core intersection at most $1$ as a SAT instance and solved it with CaDiCaL via a $13$-iteration CEGAR loop ($8.84$ seconds), finding no solution.
+
+\section{Formalization in Lean 4}\label{sec:lean}
+
+To eliminate boundary-case errors across the case analyses, we formalized the main theorems in Lean~4 (\texttt{leanprover/lean4:v4.36.0}) with Mathlib (\texttt{v4.36.0}). The library \texttt{Erdos616.lean} imports four modules:
+
+\begin{sloppypar}
+\begin{enumerate}
+\item \texttt{Erdos616/Basic.lean}: Definitions matching~\cite{FC26} (\texttt{local\allowbreak{}Transversal\allowbreak{}Bound} and \texttt{t}), witness lower-bound and anti-monotonicity lemmas, the subfamily characterization (Lemma~\ref{lem:local-one}), divergence for $v < 2r$, pairwise intersection and three-Helly (Lemma~\ref{lem:helly3}), and the intersection lower bound (Lemma~\ref{lem:inter-lb}).
+\item \texttt{Erdos616/Monotonicity.lean}: The private-vertex lift proving \texttt{local\allowbreak{}Transversal\allowbreak{}Bound\_\allowbreak{}step\_\allowbreak{}four} (Theorem~\ref{thm:step-four}) together with \texttt{erdos616\_\allowbreak{}mono} and \texttt{erdos616\_\allowbreak{}mono\_\allowbreak{}le} (Corollary~\ref{cor:mono}).
+\item \texttt{Erdos616/BoundsAndExactValues.lean}: Proofs of \texttt{core\_\allowbreak{}uniformity\_\allowbreak{}ge\_\allowbreak{}two\_\allowbreak{}mul\_\allowbreak{}add\_\allowbreak{}one} (Proposition~\ref{prop:core-unif}), \texttt{complete\_\allowbreak{}core\_\allowbreak{}lower\_\allowbreak{}bound} (Theorem~\ref{thm:complete-core}), \texttt{local\allowbreak{}Transversal\allowbreak{}Bound\_\allowbreak{}le\_\allowbreak{}of\_\allowbreak{}master} (Theorem~\ref{thm:master-ub}), \texttt{eht91\_\allowbreak{}lower\_\allowbreak{}bound} and \texttt{eht91\_\allowbreak{}upper\_\allowbreak{}bound} (Corollary~\ref{cor:eht}), and exact values \texttt{t\_\allowbreak{}eq\_\allowbreak{}one} through \texttt{t\_\allowbreak{}eq\_\allowbreak{}five} and \texttt{t\_\allowbreak{}21\_\allowbreak{}bounds}.
+\item \texttt{Erdos616/PhaseThresholds.lean}: Proofs of \texttt{helly\_\allowbreak{}threshold\_\allowbreak{}iff} (Theorem~\ref{thm:helly}), the projective-plane cliffs \texttt{three\_\allowbreak{}le\_\allowbreak{}local\allowbreak{}Transversal\allowbreak{}Bound\_\allowbreak{}three\_\allowbreak{}mul\_\allowbreak{}sub\_\allowbreak{}four} ($\mathrm{PG}(2,2)$) and \texttt{four\_\allowbreak{}le\_\allowbreak{}local\allowbreak{}Transversal\allowbreak{}Bound\_\allowbreak{}three\_\allowbreak{}mul\_\allowbreak{}sub\_\allowbreak{}four} ($\mathrm{PG}(2,3)$) (Corollary~\ref{cor:pg22-pg23}), \texttt{general\_\allowbreak{}complete\_\allowbreak{}core\_\allowbreak{}lower\_\allowbreak{}bound} (Corollary~\ref{cor:gen-core}), \texttt{exact\_\allowbreak{}phase\_\allowbreak{}threshold\_\allowbreak{}iff} (Theorem~\ref{thm:exact-phase}), and \texttt{two\_\allowbreak{}transversal\_\allowbreak{}threshold\_\allowbreak{}iff} (Corollary~\ref{cor:two-trans}).
+\end{enumerate}
+\end{sloppypar}
+
+Running \texttt{lake build} succeeds with zero errors and zero warnings across all $6{,}380$ build jobs, and running \texttt{lake env lean scripts/\allowbreak{}verify\_\allowbreak{}axioms.lean} confirms that all $26$ audited declarations depend only on the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, with zero \texttt{sorryAx}, zero \texttt{Lean.of\allowbreak{}Reduce\allowbreak{}Bool} (\texttt{native\_\allowbreak{}decide}), and zero custom axioms. The script \texttt{scripts/\allowbreak{}verify\_\allowbreak{}tables.py} independently verifies Tables~\ref{tab:phase} and~\ref{tab:tr} and generates \texttt{results/\allowbreak{}erdos616\_\allowbreak{}summary.json} using exact integer arithmetic.
+
+\section*{Declarations and Data Availability}
+
+\noindent\textbf{Data and Code Availability.}
+The Lean~4 formalization (\texttt{Erdos616}), verification scripts, JSON summary data, and LaTeX source are maintained in the repository \url{https://github.com/ramuza0113-sketch/erdos-616-transversals-lean4}.
+
+\medskip
+\noindent\textbf{Funding and Competing Interests.}
+The author received no external funding for this work and declares no competing financial or non-financial interests.
+
+\medskip
+\noindent\textbf{Acknowledgment and AI Disclosure.}
+In accordance with publication policies on the use of artificial intelligence, the author discloses that generative AI and large-language-model reasoning and coding systems (including Google DeepMind Antigravity) were used substantially throughout this research: in exploring proof decompositions, drafting and revising the manuscript text and LaTeX source, writing computational verification and SAT scripts, and authoring Lean~4 tactic proofs. To eliminate mathematical or boundary-case errors arising from human or AI-assisted drafting, all $26$ audited declarations in this paper were formally verified from first principles by the Lean~4 kernel (\texttt{v4.36.0} with Mathlib, zero \texttt{sorry} declarations, and zero custom axioms). The author independently reviewed the mathematical statements, numerical tables, and formal specifications, and bears full responsibility for the contents of this work.
+
+\begin{thebibliography}{99}
+
+\bibitem{Bl26}
+T.~F. Bloom,
+\emph{Erd\H{o}s Problem \#616},
+Erd\H{o}s Problems database, \url{https://www.erdosproblems.com/616}, accessed December 2026.
+
+\bibitem{Da26}
+C.~Davis,
+\emph{Erd\H{o}s Problem 616: local transversals},
+GitHub repository (\texttt{1337isnot1337/solved-conjectures}), December 2026.
+
+\bibitem{EHT91}
+P.~Erd\H{o}s, A.~Hajnal, and Zs.~Tuza,
+\emph{Local constraints ensuring small representing sets},
+J. Combin. Theory Ser. A \textbf{58} (1991), no.~1, 78--84.
+
+\bibitem{FC26}
+Google DeepMind,
+\emph{Formal Conjectures: Erd\H{o}s Problem 616 (\texttt{FormalConjectures/ErdosProblems/616.lean})},
+GitHub repository, \url{https://github.com/google-deepmind/formal-conjectures}, 2026.
+
+\bibitem{MU21}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean 4 theorem prover and programming language},
+in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Comput. Sci., vol.~12699, Springer, Cham, 2021, pp.~625--635.
+
+\end{thebibliography}
+
+\end{document}

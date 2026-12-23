@@ -1,0 +1,23 @@
+{
+  "title": "erdos-616-transversals-lean4: Phase Thresholds and Monotonicity for Local Transversals in Uniform Hypergraphs (Lean 4 Formalization)",
+  "version": "1.0.0",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Hashimoto, Katsutoshi",
+      "affiliation": "Independent Researcher, Kyoto, Japan",
+      "orcid": "0009-0009-8292-5085"
+    }
+  ],
+  "keywords": [
+    "uniform hypergraph",
+    "transversal number",
+    "Erdos Problem 616",
+    "Helly property",
+    "projective plane",
+    "Lean 4",
+    "formal verification"
+  ],
+  "description": "Pure-kernel Lean 4 (v4.36.0 + Mathlib, 26 audited declarations, zero sorry, zero native_decide, zero custom axioms) formalization of two-parameter phase thresholds, monotonicity t(r) <= t(r+1), projective-plane cliffs PG(2,2) and PG(2,3) at v = 3r - 4, and Erdős-Hajnal-Tuza (1991) bounds and exact values for Erdős Problem #616."
+}

@@ -1,0 +1,228 @@
+{
+  "domain": "erdos_616_transversals_2026",
+  "audited_lean_declarations": 26,
+  "v1_v2_table": [
+    {
+      "r": 3,
+      "three_r_minus_3": 6,
+      "v1": 6,
+      "v2": 6,
+      "v3_star": 6,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 4,
+      "three_r_minus_3": 9,
+      "v1": 9,
+      "v2": 9,
+      "v3_star": 9,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 5,
+      "three_r_minus_3": 12,
+      "v1": 12,
+      "v2": 12,
+      "v3_star": 12,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 6,
+      "three_r_minus_3": 15,
+      "v1": 16,
+      "v2": 15,
+      "v3_star": 15,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 7,
+      "three_r_minus_3": 18,
+      "v1": 20,
+      "v2": 18,
+      "v3_star": 18,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 8,
+      "three_r_minus_3": 21,
+      "v1": 25,
+      "v2": 21,
+      "v3_star": 21,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 9,
+      "three_r_minus_3": 24,
+      "v1": 30,
+      "v2": 24,
+      "v3_star": 24,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 10,
+      "three_r_minus_3": 27,
+      "v1": 36,
+      "v2": 27,
+      "v3_star": 27,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 11,
+      "three_r_minus_3": 30,
+      "v1": 42,
+      "v2": 31,
+      "v3_star": 30,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 12,
+      "three_r_minus_3": 33,
+      "v1": 49,
+      "v2": 35,
+      "v3_star": 33,
+      "v3_exact_by_thm": false
+    },
+    {
+      "r": 13,
+      "three_r_minus_3": 36,
+      "v1": 56,
+      "v2": 39,
+      "v3_star": 36,
+      "v3_exact_by_thm": true
+    },
+    {
+      "r": 15,
+      "three_r_minus_3": 42,
+      "v1": 72,
+      "v2": 49,
+      "v3_star": 42,
+      "v3_exact_by_thm": true
+    },
+    {
+      "r": 20,
+      "three_r_minus_3": 57,
+      "v1": 121,
+      "v2": 77,
+      "v3_star": 63,
+      "v3_exact_by_thm": true
+    },
+    {
+      "r": 25,
+      "three_r_minus_3": 72,
+      "v1": 182,
+      "v2": 111,
+      "v3_star": 88,
+      "v3_exact_by_thm": true
+    }
+  ],
+  "t_r_table": [
+    {
+      "r_lo": 3,
+      "r_hi": 5,
+      "label": "3--5",
+      "lower_bound": 1,
+      "upper_bound": 1,
+      "exact": true,
+      "lower_witness": "t = 1"
+    },
+    {
+      "r_lo": 6,
+      "r_hi": 10,
+      "label": "6--10",
+      "lower_bound": 2,
+      "upper_bound": 2,
+      "exact": true,
+      "lower_witness": "K_4^{(3)} + tails"
+    },
+    {
+      "r_lo": 11,
+      "r_hi": 15,
+      "label": "11--15",
+      "lower_bound": 3,
+      "upper_bound": 3,
+      "exact": true,
+      "lower_witness": "K_7^{(5)} + tails"
+    },
+    {
+      "r_lo": 16,
+      "r_hi": 20,
+      "label": "16--20",
+      "lower_bound": 4,
+      "upper_bound": 4,
+      "exact": true,
+      "lower_witness": "K_{10}^{(7)} + tails"
+    },
+    {
+      "r_lo": 21,
+      "r_hi": 21,
+      "label": "21",
+      "lower_bound": 4,
+      "upper_bound": 5,
+      "exact": false,
+      "lower_witness": "K_{10}^{(7)} + tails"
+    },
+    {
+      "r_lo": 22,
+      "r_hi": 25,
+      "label": "22--25",
+      "lower_bound": 5,
+      "upper_bound": 5,
+      "exact": true,
+      "lower_witness": "K_{13}^{(9)} + tails"
+    },
+    {
+      "r_lo": 26,
+      "r_hi": 26,
+      "label": "26",
+      "lower_bound": 5,
+      "upper_bound": 6,
+      "exact": false,
+      "lower_witness": "K_{13}^{(9)} + tails"
+    },
+    {
+      "r_lo": 27,
+      "r_hi": 30,
+      "label": "27--30",
+      "lower_bound": 6,
+      "upper_bound": 6,
+      "exact": true,
+      "lower_witness": "K_{16}^{(11)} + tails"
+    },
+    {
+      "r_lo": 31,
+      "r_hi": 31,
+      "label": "31",
+      "lower_bound": 6,
+      "upper_bound": 7,
+      "exact": false,
+      "lower_witness": "K_{16}^{(11)} + tails"
+    },
+    {
+      "r_lo": 32,
+      "r_hi": 35,
+      "label": "32--35",
+      "lower_bound": 7,
+      "upper_bound": 7,
+      "exact": true,
+      "lower_witness": "K_{19}^{(13)} + tails"
+    }
+  ],
+  "open_values_3_to_44": [
+    21,
+    26,
+    31,
+    36,
+    37,
+    41,
+    42
+  ],
+  "r21_sat_probe": {
+    "p": 9,
+    "m": 14,
+    "d": 5,
+    "k4_max_inter": 1,
+    "status": "UNSAT",
+    "iterations": 13,
+    "elapsed_s": 8.84
+  }
+}
