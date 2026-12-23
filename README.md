@@ -1,5 +1,8 @@
 # Erdős Problem 616: Phase Thresholds and Monotonicity for Local Transversals in Uniform Hypergraphs (Lean 4 Formalization)
 
+[![Zenodo Preprint](https://img.shields.io/badge/Zenodo%20Preprint-10.5281%2Fzenodo.25547820-blue)](https://doi.org/10.5281/zenodo.25547820)
+[![Zenodo Software](https://img.shields.io/badge/Zenodo%20Software-10.5281%2Fzenodo.25547808-blue)](https://doi.org/10.5281/zenodo.25547808)
+
 Pure-kernel **Lean 4 (`v4.36.0` + Mathlib `v4.36.0`)** formalization and accompanying LaTeX manuscript (*"Phase thresholds and monotonicity for local transversals in uniform hypergraphs"*) for **Erdős Problem 616** ([erdosproblems.com/616](https://www.erdosproblems.com/616)), originally introduced by Erdős, Hajnal, and Tuza (`[EHT91]`, *J. Combin. Theory Ser. A* 58 (1991), 78–84).
 
 ## Main Formalized Results (`26` audited declarations, `0 sorry`, `0 native_decide`, `0 custom axioms`)
